@@ -57,7 +57,7 @@ Tantangan utamanya adalah tetap seimbang **sambil berjalan**. Supaya bisa maju, 
 | Step Down LM2596 | Menurunkan tegangan untuk logika | Input 4,5–40 V, output dapat diatur mulai 1,25 V, arus maks. 3 A |
 | Baterai 18650 (3 buah, susunan 3S) | Sumber daya | Li-ion 3,7 V 2500 mAh per sel → 11,1 V nominal (12,6 V penuh) |
 | Roda | Roda penggerak | Diameter 65 mm (1 putaran = 0,204 m) |
-| Casing / sasis | Rangka robot, 2 deck (baterai di deck atas) | Cetak 3D dengan filamen Elegoo |
+| Casing / sasis | Rangka robot, 3 deck (baterai di deck atas) | Cetak 3D dengan filamen Elegoo |
 
 ### Bill of Material (BoM)
 
