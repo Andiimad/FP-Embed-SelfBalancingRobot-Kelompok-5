@@ -52,8 +52,14 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 
 ## Dokumentasi
 
-![Tampak depan dari robot](assets/TampakblkgRobot.jpeg)
-*Tampak depan dari robot*
-![Tampak belakang dari robot](assets/Tampakdpnrobot.jpeg)
-*Tampak belakang dari robot*
+## Dokumentasi
 
+<p align="center">
+  <img src="assets/TampakblkgRobot.jpeg" alt="Tampak depan robot" width="400"><br>
+  <em>Tampak depan Self Balancing Robot.</em>
+</p>
+
+<p align="center">
+  <img src="assets/Tampakdpnrobot.jpeg" alt="Rangkaian dan susunan komponen robot" width="400"><br>
+  <em>Tampak belakang Self Balancing Robot.</em>
+</p>
