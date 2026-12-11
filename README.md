@@ -485,7 +485,7 @@ Catatan tabel 3c:
 
 ### Video Demonstrasi
 
-[Video demonstrasi robot menjalankan self-balance dan berbelok di tempat](https://drive.google.com/file/d/1eeiUMf0IrrnTn0tElsDtTz99BA4zhzY1/view?usp=sharing)
+[Video demonstrasi robot kelompok 5](https://drive.google.com/file/d/1eeiUMf0IrrnTn0tElsDtTz99BA4zhzY1/view?usp=sharing)
 
 ### Dokumentasi
 
