@@ -49,3 +49,7 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 2. Menerapkan sistem kendali berumpan balik untuk menjaga sudut kemiringan robot.
 3. Mencapai target performa berikut:
 
+
+## Dokumentasi
+
+![Self Balancing Robot](images/robot.jpg)
