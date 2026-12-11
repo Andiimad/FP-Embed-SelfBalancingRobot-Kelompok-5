@@ -28,7 +28,7 @@
 |  2 | Baterai 18650 2500            |      Rp60.000 | 3       |
 |  3 | Motor Driver  L298N           |      Rp10.000 | 1       |
 |  4 | PCB                           |      Rp17.500 | 1       | 
-|  5 | Battery Holder                |       Rp9.000 |    1      |
+|  5 | Battery Holder 3S 18650       |       Rp9.000 |    1      |
 |  6 | Terminal 3 Pin                |       Rp6.200 | 5       |
 |  7 | Terminal 2 Pin                |       Rp5.000 |4|
 |  8 | Saklar                        |       Rp3.350 | 1|
@@ -49,8 +49,13 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 2. Menerapkan sistem kendali berumpan balik untuk menjaga sudut kemiringan robot.
 3. Mencapai target performa berikut:
 
+## Analisis Kendala & Evaluasi 
 
-
+1. Beberapa komponen seperti Motor Driver yang sudah ada tidak berfungsi sehingga harus membeli ulang komponen tersebut
+2. Beban dari robot tidak stabil antara depan dan belakang sehingga titik seimbang cukup sulit untuk ditentukan
+3. Penempatan baterai sebelumnya berada di bagian bawah yang menyebabkan robot lebih mudah jatuh sehingga kami pindah ke bagian atas memanfaatkan sistem Inverted Pendulum
+4. Beban dari robot berlebih sehingga untuk kalibrasi memerlukan waktu yang lumayan panjang karena dari motor memerlukan dorongan lebih untuk menyeimbangkan bebannya
+5. Perencanaan dan Persiapan Desain diawal kurang matang sehingga design berubah beberapa kali untuk penempatan komponen dan jalur perkabelan
 
 ## Dokumentasi
 
