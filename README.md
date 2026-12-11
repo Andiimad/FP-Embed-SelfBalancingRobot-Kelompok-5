@@ -68,3 +68,6 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
   <img src="assets/Tampakdpnrobot.jpeg" alt="Rangkaian dan susunan komponen robot" width="400"><br>
   <em>Tampak belakang Self Balancing Robot.</em>
 </p>
+# Video Demonstrasi
+
+[Video Demonstrasi robot bergerak maju dan menjalankan self-balance]([https://drive.google.com/file/d/ID_VIDEO/view?usp=sharing](https://drive.google.com/file/d/1sNriYjVbY6Lpfl1Tc7ZLYGTvLQDaPGuf/view?usp=sharing)
