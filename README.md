@@ -39,13 +39,13 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 
 | Target performa | Hasil yang dicapai | Status |
 |---|---|---|
-| Berdiri seimbang di tempat ≥ 30 detik | ≥ 60 detik pada uji web (masih berdiri saat log diunduh); 70,7 detik pada log Bluetooth | Tercapai |
-| Belok kiri/kanan dari HP tanpa jatuh | Berputar di tempat dan tetap seimbang | Tercapai |
-| Berjalan maju tanpa jatuh (jarak & kecepatan) | Berjalan maju ±5–10 detik lalu jatuh (jarak tidak terukur); saat tetap seimbang, perpindahan maksimal 0,08 m dan kecepatan maksimal 0,10 m/s | Belum tercapai |
+| Berdiri seimbang di tempat ≥ 30 detik | ≥ 10 menit | Tercapai |
+| Belok kiri/kanan dari controller | Berputar di tempat dan tetap seimbang | Tercapai |
+| Berjalan maju tanpa jatuh (jarak & kecepatan) | Berjalan maju ±5–12 detik lalu jatuh, perpindahan maksimal 0,08 m dan kecepatan maksimal 0,10 m/s | Belum stabil |
 
 ---
 
-## 3. Spesifikasi Hardware & Bill of Materials (BOM)
+## 3. Spesifikasi Hardware & Total Biaya
 
 ### Spesifikasi komponen
 
@@ -60,7 +60,7 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 | Roda | Roda penggerak | Diameter 65 mm (1 putaran = 0,204 m) |
 | Casing / sasis | Rangka robot, 2 deck (baterai di deck atas) | Cetak 3D dengan filamen Elegoo |
 
-### Bill of Materials (BOM)
+### Total Biaya
 
 | No | Komponen | Jumlah | Harga |
 |:--:|:---------|:------:|------:|
@@ -112,14 +112,14 @@ Alur data:
 | MPU6050 | VCC / GND | 3V3 / GND | |
 | L298N | IN1 / IN2 | GPIO 25 / GPIO 26 | Motor kiri, PWM 10 kHz 8 bit |
 | L298N | IN3 / IN4 | GPIO 18 / GPIO 19 | Motor kanan, PWM 10 kHz 8 bit |
-| L298N | ENA / ENB | jumper ke 5V | Selalu aktif; kecepatan diatur lewat PWM di pin IN |
+| L298N | ENA / ENB | jumper ke 5V | Selalu aktif |
 | Encoder kiri | A / B | GPIO 32 / GPIO 33 | Interrupt CHANGE (quadrature ×4) |
 | Encoder kanan | A / B | GPIO 4 / GPIO 5 | Interrupt CHANGE (quadrature ×4) |
 | Encoder (kiri & kanan) | VCC / GND | 3V3 / GND | Diberi 3,3 V agar sinyal aman untuk ESP32 |
 
 ### Power management (pemisah daya logika & motor)
 
-Skema pembagian daya ada pada wiring diagram di atas. Daya motor (L298N) dan daya logika (ESP32 & sensor, lewat Step Down LM2596) dipisah. Dengan begitu, lonjakan arus motor saat menyeimbangkan tidak menjatuhkan tegangan ESP32 dan MPU6050.
+Skema pembagian daya ada pada wiring diagram di atas. Jalur daya motor dan jalur daya logika dipisah. Baterai langsung memberi daya ke driver motor L298N, sedangkan Step Down LM2596 hanya menurunkan tegangan baterai untuk ESP32. MPU6050 kemudian mendapat daya dari pin 3V3 ESP32, yaitu dari regulator internal ESP32. Dengan begitu, lonjakan arus motor saat menyeimbangkan tidak menjatuhkan tegangan ESP32 dan MPU6050.
 
 ---
 
