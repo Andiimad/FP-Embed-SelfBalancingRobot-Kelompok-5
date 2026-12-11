@@ -1,9 +1,4 @@
-/*
- * SBR Kelompok 5 - Kode uji motor DC (arah putar & PWM/deadzone)
- * ANGKAT ROBOT dulu (roda menggantung). Serial 115200.
- * Pin motor: kiri IN1 25/IN2 26, kanan IN3 18/IN4 19. Encoder: kiri 32/33, kanan 4/5.
- * Perintah: a = uji arah, w = uji PWM, m L R = PWM manual, s = stop, p = plotter on/off.
- */
+
 #define PIN_IN1 25
 #define PIN_IN2 26
 #define PIN_IN3 18
