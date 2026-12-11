@@ -1,9 +1,4 @@
-/*
- * SBR Kelompok 5 - Kode uji IMU (kalibrasi & cek offset MPU6050)
- * Pin: SDA 21, SCL 13. Serial 115200. Robot harus DIAM saat kalibrasi.
- * Perintah: c = kalibrasi ulang, p = mode plotter, t = nilai mentah, z = nol-kan sudut gyro.
- * Plotter: accel_raw, gyro_saja, filtered (derajat).
- */
+
 #include <Wire.h>
 
 #define PIN_SDA 21
