@@ -49,6 +49,16 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 2. Menerapkan sistem kendali berumpan balik untuk menjaga sudut kemiringan robot.
 3. Mencapai target performa berikut:
 
+
+## Arsitektur Sistem & Wiring Diagram
+<p align="center">
+<img width="1201" height="709" alt="WhatsApp Image 2026-12-11 at 18 45 39" src="https://github.com/user-attachments/assets/cad36c57-9c14-40ab-9e05-96c26cb8b162" />
+<em>Wiring Diagram</em>
+
+<p align="center">
+<img width="1321" height="648" alt="WhatsApp Image 2026-12-11 at 18 48 08" src="https://github.com/user-attachments/assets/3fc3fb40-d30d-4721-98c4-67221f47ebec" />
+<em>Diagram Blok</em>
+
 ## Analisis Kendala & Evaluasi 
 
 1. Beberapa komponen seperti Motor Driver yang sudah ada tidak berfungsi sehingga harus membeli ulang komponen tersebut
