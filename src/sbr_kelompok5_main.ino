@@ -1,10 +1,4 @@
-/*
- * SBR Kelompok 5 - Self-Balancing Robot (kode utama)
- * ESP32 + MPU6050 + L298N + 2 motor encoder.
- * Alur: baca IMU -> complementary filter -> PID sudut (200 Hz) -> PWM motor,
- *       loop luar encoder (50 Hz) untuk kecepatan & kunci posisi.
- * Kendali: WiFi + web (USE_WIFI) atau Bluetooth (USE_BT), pilih salah satu.
- */
+
 
 #define USE_BT    0
 #define USE_WIFI  1
@@ -31,41 +25,38 @@
 #define BT_NAME "SBR-Kelompok5"
 #endif
 
-// ============================ KONFIGURASI PIN ===============================
+
 #define PIN_SDA 21
 #define PIN_SCL 13
 
-// ENA & ENB di L298N tersambung permanen ke 5V (selalu aktif).
-// PWM dikirim lewat pin IN: maju = PWM di IN1/IN3, mundur = PWM di IN2/IN4.
 #define PIN_IN1 25   // motor kiri
 #define PIN_IN2 26   // motor kiri
 #define PIN_IN3 18   // motor kanan
 #define PIN_IN4 19   // motor kanan
 
-// Encoder (VCC encoder dari 3V3, bukan 5V!)
 #define PIN_ENC_L_A 32
 #define PIN_ENC_L_B 33
 #define PIN_ENC_R_A 4
 #define PIN_ENC_R_B 5
 
-// ==================== SUMBU TILT IMU (YANG DIHITUNG) ========================
+
 // Sumbu MPU6050 yang sejajar poros roda dipakai untuk menghitung kemiringan.
 #define TILT_AXIS             'X'   // 'X' atau 'Y'  (diukur 11 Des: tumpu casing depan/belakang = X -18.6 / +19.0, Y hampir tetap)
 #define TILT_SIGN            -1     // (baterai di deck atas: arah sensor dibalik) +1 / -1 : sudut harus NAIK saat robot didorong ke depan
 #define FORCE_AXIS_FROM_CODE  1     // 1 = selalu pakai 2 nilai di atas, 0 = boleh diubah dari web
 static_assert(TILT_AXIS == 'X' || TILT_AXIS == 'Y', "TILT_AXIS harus 'X' atau 'Y'");
 
-// ========================= WiFi ACCESS POINT ================================
-#define AP_SSID "SBR-Kelompok5"
-#define AP_PASS "12345678"          // minimal 8 karakter, hanya huruf/angka tanpa spasi
-#define AP_CHANNEL 1                // kanal 2.4 GHz (1, 6, atau 11)
 
-// ========================= LOG TUNING (RAM) =================================
+#define AP_SSID "SBR-Kelompok5"
+#define AP_PASS "12345678"          
+#define AP_CHANNEL 1               
+
+
 #define LOG_EVERY   4               // rekam 1 data tiap 4 tick = 50 Hz
 #define LOG_CAP     3000            // kapasitas sampel (3000 = 60 dtk saat AKTIF)
 #define LOG_POST    25              // sampel tambahan setelah jatuh (0,5 dtk)
 
-// ======================== PARAMETER TETAP (compile-time) ====================
+
 #define LOOP_US       5000      // periode loop dalam = 5 ms (200 Hz)
 #define OUTER_EVERY   4         // loop luar tiap 4 tick = 20 ms (50 Hz)
 #define PWM_FREQ      10000     // frekuensi PWM (Hz)
@@ -79,13 +70,13 @@ static_assert(TILT_AXIS == 'X' || TILT_AXIS == 'Y', "TILT_AXIS harus 'X' atau 'Y
 #define CMD_TIMEOUT   600       // ms: perintah gerak dihentikan jika tidak ada sinyal
 #define PLOT_ENABLED  (!USE_BT)  // mode Bluetooth: USB dipakai untuk log, jadi plotter mati
 
-// ====================== PARAMETER RUNTIME (bisa disimpan) ===================
+
 // Nilai default; kalau sudah disimpan, nilai dari memori yang dipakai.
-float Kp = 21.0f, Ki = 0.3f, Kd = 0.4f;   // hasil analisis log terakhir
-float trimAngle = 0.10f;     // hasil "Ukur trim" terakhir. Ukur ulang kalau beban berubah!
-float fallAngle = 17.0f;    // di luar +-fall derajat dari trim -> motor mati (casing robot menyentuh lantai di ~19)
+float Kp = 21.0f, Ki = 0.3f, Kd = 0.4f;  
+float trimAngle = 0.10f;     // hasil "Ukur trim" terakhir.
+float fallAngle = 17.0f;    
 float compAlpha = 0.98f;     // bobot gyro di complementary filter
-float fwdTilt   = 0.3f;      // condong saat F/B (encoder OFF: satu-satunya; encoder ON: dorongan awal)
+float fwdTilt   = 0.3f;      // condong saat F/B 
 float turnPwm   = 40.0f;     // selisih PWM kiri-kanan saat belok
 
 float dzL = 42.0f, dzR = 40.0f;       // deadzone motor (ukur dengan deadzone otomatis di web)
@@ -105,8 +96,8 @@ float angleSign   = (float)TILT_SIGN;  // +1/-1: sudut harus NAIK saat badan did
 float controlSign = 1.0f;    // +1/-1: roda harus berputar maju saat condong ke depan
 float motorLInv   = 0.0f;    // 0/1: balik arah putar motor kiri
 float motorRInv   = 0.0f;    // 0/1: balik arah putar motor kanan
-float encLSign    = -1.0f;   // +1/-1: hitungan naik saat robot bergerak MAJU (dicek 11 Des)
-float encRSign    = 1.0f;    // +1/-1: hitungan naik saat robot bergerak MAJU (dicek 11 Des)
+float encLSign    = -1.0f;   // +1/-1: hitungan naik saat robot bergerak MAJU 
+float encRSign    = 1.0f;    // +1/-1: hitungan naik saat robot bergerak MAJU 
 float pitchX      = (TILT_AXIS == 'X') ? 1.0f : 0.0f;   // 1 = tilt dari sumbu X, 0 = dari sumbu Y
 
 struct Param { const char *key; float *ptr; float lo, hi; };
@@ -125,12 +116,12 @@ Param PARAMS[] = {
 };
 const int NPARAMS = sizeof(PARAMS) / sizeof(PARAMS[0]);
 
-// =========================== KONSTANTA MPU6050 ==============================
+
 #define MPU_ADDR      0x68
 #define GYRO_LSB      65.5f      // LSB per deg/s pada range +-500 dps
 #define ACCEL_LSB     16384.0f   // LSB per g pada range +-2 g
 
-// PWM channel (ESP32 Arduino core 2.x), 1 channel per pin IN
+
 #define CH_1 0
 #define CH_2 1
 #define CH_3 2
@@ -144,7 +135,7 @@ const int NPARAMS = sizeof(PARAMS) / sizeof(PARAMS[0]);
   #define PWM_WRITE(pin, ch, duty) ledcWrite(ch, duty)
 #endif
 
-// ============================== VARIABEL GLOBAL =============================
+
 #if USE_WIFI
 WebServer server(80);
 #endif
@@ -158,7 +149,7 @@ esp_timer_handle_t ctrlTimer;
 volatile bool tickFlag = false;
 
 float gyroBias  = 0.0f;
-volatile float dbgAccX = 0, dbgAccY = 0;   // sudut mentah tiap sumbu (hanya untuk tampilan diagnosa)
+volatile float dbgAccX = 0, dbgAccY = 0;   // sudut mentah tiap sumbu 
 float angle     = 0.0f;
 float spCurrent = 0.0f;
 float iTerm     = 0.0f;
@@ -218,7 +209,7 @@ static inline int16_t q16(float x, float s) {
   return (int16_t)lroundf(x);
 }
 
-// ============================ ENCODER (QUADRATURE) ==========================
+//ENCODER (QUADRATURE) 
 volatile int32_t encRawL = 0, encRawR = 0;
 volatile uint8_t prevL = 0, prevR = 0;
 DRAM_ATTR static const int8_t QEM[16] = {0,-1,1,0, 1,0,0,-1, -1,0,0,1, 0,1,-1,0};
@@ -248,7 +239,7 @@ void encoderInit() {
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_R_B), isrR, CHANGE);
 }
 
-// Baca hitungan kedua encoder (sudah dikali tanda: naik = roda maju).
+// Baca hitungan kedua encoder
 void readEncoders(int32_t &l, int32_t &r) {
   noInterrupts();
   l = encRawL; r = encRawR;
@@ -266,7 +257,7 @@ void zeroEncoders() {
   posRef = 0; diffRef = 0; posRev = 0; diffRev = 0; vMeas = 0;
 }
 
-// ================================= MOTOR ====================================
+// motor
 // Siapkan PWM di 4 pin IN driver L298N, motor berhenti.
 void motorInit() {
   PWM_ATTACH(PIN_IN1, CH_1);
@@ -313,8 +304,7 @@ void stopMotors() {
   motorRaw(false, 0);
 }
 
-// ================================== MPU6050 =================================
-// Tulis satu register MPU6050 lewat I2C.
+//mpu6050
 void mpuWrite(uint8_t reg, uint8_t val) {
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(reg);
@@ -376,7 +366,6 @@ void calibrateGyro() {
   gyroBias = sum / N;
 }
 
-// =========================== PARAMETER & MEMORI =============================
 // Cari parameter berdasarkan nama (kp, ki, trim, ...).
 Param *findParam(const char *k) {
   for (int i = 0; i < NPARAMS; i++) if (!strcmp(PARAMS[i].key, k)) return &PARAMS[i];
@@ -426,8 +415,8 @@ void clearSavedParams() {
 }
 
 #if USE_WIFI
-// ================================ WEB UI ====================================
-// Halaman web (HTML + CSS + JS) yang dikirim ke HP/laptop.
+
+// Halaman web 
 static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
@@ -1084,7 +1073,7 @@ void btTask(void *arg) {
 }
 #endif  // USE_BT
 
-// ================================== SETUP ===================================
+
 // Timer 200 Hz: tandai waktunya loop kontrol jalan.
 void onCtrlTimer(void *arg) {
   tickFlag = true;
