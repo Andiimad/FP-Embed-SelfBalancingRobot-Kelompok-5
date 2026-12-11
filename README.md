@@ -1,10 +1,8 @@
 # FP-Embed-SelfBalancingRobot-Kelompok-5
-# Self-Balancing Robot
 
 ## 1. Judul & Identitas Kelompok
 
 **Proyek:** Self-Balancing Robot berbasis ESP32
-**Mata kuliah:** Praktikum Sistem Tertanam dan Sistem Mikroprosessor
 **Kelompok 5**
 
 | Nama | NRP |
@@ -122,7 +120,7 @@ Skema pembagian daya ada pada wiring diagram di atas. Daya motor (L298N) dan day
 
 ## 5. Implementasi Metode (Inti Teknis)
 
-Kode utama: [`sbr_kelompok5_main/sbr_kelompok5_main.ino`](sbr_kelompok5_main/sbr_kelompok5_main.ino).
+Kode utama: [`src/sbr_kelompok5_main.ino`](src/sbr_kelompok5_main.ino).
 
 - Loop kontrol berjalan **200 Hz**. Waktunya diatur timer `esp_timer` dan jalan di core 1.
 - WiFi/web server berjalan di core 0, supaya komunikasi tidak mengganggu kontrol.
@@ -144,7 +142,7 @@ angle = α · (angle + gyroRate · dt) + (1 − α) · accAngle        α = 0,98
 
 - **Gyro** (bobot 98 %) memberi sudut yang halus dan cepat, tetapi melenceng (drift) bila dipakai sendiri. Hasil uji: 30,8° dalam 70 detik.
 - **Accelerometer** (bobot 2 %) tidak drift, tetapi sangat berisik karena getaran motor. Hasil uji: noise 7,1°.
-- **Gabungannya** halus dan tidak melenceng. Lihat grafik di bagian 6.1.
+- **Gabungannya** halus dan tidak melenceng. Lihat hasil di bagian 6.1.
 
 Pengaman tambahan:
 - Kontrol baru aktif bila sudut dalam ±3° dari titik seimbang **dan** gyro < 40 °/s, jadi robot tidak mulai saat masih terayun.
@@ -201,31 +199,26 @@ v_target → │ condong = −Kv·(v − v_target) − Kpos·Δposisi│ →   �
 
 ### 5.3 Kode program
 
-| Folder | Isi |
+| File | Isi |
 |---|---|
-| [`sbr_kelompok5_main/`](sbr_kelompok5_main/) | Kode utama: balancing + kendali WiFi (web di `http://192.168.4.1`, WiFi `SBR-Kelompok5`) |
-| [`kode_uji_modul/sbr_kalibrasi_imu/`](kode_uji_modul/sbr_kalibrasi_imu/) | Uji modul IMU: cek koneksi, ukur offset & noise, plotter raw/gyro/filter |
-| [`kode_uji_modul/sbr_uji_motor/`](kode_uji_modul/sbr_uji_motor/) | Uji modul motor: arah putar, sapuan PWM (deadzone), PWM manual |
-| [`kode_tes/sbr_kelompok5_test/`](kode_tes/sbr_kelompok5_test/) | Kode tes pengambilan data: mode grafik `plot 1/2/3` dan tabel hasil otomatis |
+| [`src/sbr_kelompok5_main.ino`](src/sbr_kelompok5_main.ino) | Kode utama: balancing + kendali WiFi (web di `http://192.168.4.1`, WiFi `SBR-Kelompok5`) |
+| [`test/sbr_kalibrasi_imu.ino`](test/sbr_kalibrasi_imu.ino) | Uji modul IMU: cek koneksi, ukur offset & noise sensor |
+| [`test/sbr_uji_motor.ino`](test/sbr_uji_motor.ino) | Uji modul motor: arah putar, sapuan PWM (deadzone), PWM manual |
 
 ---
 
 ## 6. Hasil Pengujian & Data Eksperimen
 
-Semua grafik dan angka di bagian ini diambil dari **log data asli robot**. Robot mengirim data lewat Bluetooth ke laptop selama uji coba 10–11 Desember 2026, 50 sampel per detik. Grafik dibuat dengan format Serial Plotter, dan data mentah tiap grafik (CSV) ada di folder [`hasil_plotter/`](hasil_plotter/).
+Semua angka di bagian ini diambil dari **log data asli robot**. Robot mengirim data lewat Bluetooth ke laptop selama uji coba 10–11 Desember 2026, 50 sampel per detik.
 
-### 6.1 Grafik Serial Plotter
+### 6.1 Data sudut & respon keseimbangan
 
 #### 6.1a Sudut raw vs filtered (complementary filter)
 
-Datanya diambil dari percobaan balancing terpanjang dengan setelan akhir (70,7 s). Ada tiga garis:
-- `accel_raw`: sudut yang dihitung dari accelerometer saja.
-- `gyro_saja`: integrasi gyro saja.
-- `filtered`: hasil complementary filter.
-
-![raw vs filtered](hasil_plotter/plot1_filter.png)
-
-![drift gyro](hasil_plotter/plot1_filter_drift.png)
+Datanya diambil dari percobaan balancing terpanjang dengan setelan akhir (70,7 s). Tiga sudut dibandingkan:
+- **accel raw:** sudut yang dihitung dari accelerometer saja.
+- **gyro saja:** integrasi gyro saja.
+- **complementary filter:** hasil filter yang dipakai kontrol.
 
 | Besaran | accel raw | gyro saja | complementary filter |
 |---|---|---|---|
@@ -237,11 +230,7 @@ Accelerometer tidak drift tetapi sangat berisik. Gyro halus tetapi melenceng ter
 
 #### 6.1b Respon osilasi sudut saat menjaga keseimbangan
 
-Grafik ini memuat tiga garis: `sudut` (hasil filter), `setpoint` (sudut target dari loop encoder) dan `output/10` (PWM keluaran PID dibagi 10).
-
-![respon PID](hasil_plotter/plot2_pid.png)
-
-![osilasi diperbesar](hasil_plotter/plot2_pid_zoom.png)
+Data yang dianalisis: sudut hasil filter, setpoint (sudut target dari loop encoder), dan PWM keluaran PID.
 
 | Parameter | Nilai |
 |---|---|
@@ -258,11 +247,9 @@ Robot berosilasi kecil di sekitar titik seimbang dengan frekuensi sekitar 1,85 H
 
 ### 6.2 Hasil uji modul
 
-Kode uji modul terpisah dari kode utama, tersedia di folder `kode_uji_modul/`:
-- `sbr_kalibrasi_imu.ino`: cek koneksi MPU6050, ukur offset dan noise accel/gyro, lalu tampilkan sudut raw/gyro/filter di Serial Plotter.
+Kode uji modul terpisah dari kode utama, tersedia di folder `test/`:
+- `sbr_kalibrasi_imu.ino`: cek koneksi MPU6050, ukur offset dan noise accel/gyro.
 - `sbr_uji_motor.ino`: uji arah putar tiap roda, sapuan PWM 0–255 untuk mencari deadzone, dan PWM manual.
-
-Kode tes pengambilan data laporan ada di `kode_tes/sbr_kelompok5_test/`. Isinya sama dengan kode utama, ditambah mode grafik `plot 1/2/3` dan tabel hasil otomatis (`hasil`). Grafik dan tabel di README ini memakai sinyal dan cara hitung yang sama.
 
 Data di bawah berasal dari pengujian yang sama yang dilakukan dengan kode utama (perintah `motor`, `recal` dan `trim`).
 
@@ -279,10 +266,6 @@ Data di bawah berasal dari pengujian yang sama yang dilakukan dengan kode utama 
 | Sumbu kemiringan | Sumbu X (saat robot bersandar, accel X = −18,6°, sedangkan Y hanya −1,8°) | ✅ X dipakai |
 
 Tanpa koreksi, offset gyro 0,69 °/s akan membuat sudut melenceng sekitar 41° tiap menit.
-
-![uji IMU diam](hasil_plotter/uji_imu_diam.png)
-
-![offset titik seimbang](hasil_plotter/plot_imu_offset.png)
 
 #### 6.2b Uji motor DC: arah putar
 
@@ -320,10 +303,6 @@ Kecepatan pada tabel adalah rata-rata selama perintah berjalan, termasuk waktu p
 | 110 | 18,4 | 18,1 | ya |
 | 150 | 27,4 | 27,4 | ya |
 
-![PWM vs rpm](hasil_plotter/uji_motor_pwm_rpm.png)
-
-![sapuan PWM](hasil_plotter/plot_motor_pwm.png)
-
 | Hasil | Kiri | Kanan |
 |---|---|---|
 | PWM minimum roda mulai berputar (deadzone) | ±50 | ±40–50 |
@@ -343,26 +322,24 @@ Belum ada pengujian di lintasan khusus. Tabel ini memuat hasil uji keseimbangan 
 
 | Percobaan ke- | Perintah | Jarak tempuh (m) | Waktu tempuh (s) | Status | Keterangan |
 |---|---|---|---|---|---|
-| 1 | Maju | ≈ 0,20 | 18,6 | ❌ Jatuh | Kp 18, encoder kiri belum diperbaiki |
-| 2 | Mundur | ≈ 0,10 | 3,9 | ❌ Jatuh | |
-| 3 | Maju & mundur | tidak terbaca | 85,1 | ❌ Jatuh | Seimbang 85 s lalu jatuh; data encoder kiri bermasalah |
-| 4 | Maju, condong 0,3° | ≈ 0,09 | 12,5 | ❌ Jatuh | Hampir tidak bergerak |
-| 5 | Mundur | ≈ 0,08 | 1,1 | ❌ Jatuh | |
-| 6 | Maju | ≈ 0,08 | 27,3 | ❌ Jatuh | Seimbang lalu jatuh |
-| 7 | Maju & mundur, condong 0,8° | ≈ 0,04 | 5,7 | ❌ Jatuh | Condong ke depan +7–10° lalu jatuh |
-| 8 | Mundur | ≈ 0 | 0,6 | ❌ Jatuh | |
-| 9 | Maju & mundur | 0,08 | 80,8 | ✅ Berhasil | Tetap berdiri selama diberi perintah, tapi hampir tidak berpindah |
-| 10 | Mundur | ≈ 0,01 | 26,8 | ❌ Jatuh | Seimbang lalu jatuh |
-| 11 | Maju (web), condong 2,6° | robot berjalan (tidak diukur) | ± 10 | ❌ Jatuh | Uji lewat web WiFi dari HP, pengamatan langsung |
-| 12 | Maju (web) | robot berjalan (tidak diukur) | ± 5 | ❌ Jatuh | Pengamatan langsung |
-| 13 | Belok kiri (web) | berputar di tempat | – | ✅ Berhasil | Tetap seimbang selama berbelok |
-| 14 | Belok kanan (web) | berputar di tempat | – | ✅ Berhasil | Tetap seimbang selama berbelok |
+| 1 | Maju | ≈ 0,20 | 18,6 | Jatuh | Kp 18, encoder kiri belum diperbaiki |
+| 2 | Mundur | ≈ 0,10 | 3,9 | Jatuh | |
+| 3 | Maju & mundur | tidak terbaca | 85,1 | Jatuh | Seimbang 85 s lalu jatuh; data encoder kiri bermasalah |
+| 4 | Maju, condong 0,3° | ≈ 0,09 | 12,5 | Jatuh | Hampir tidak bergerak |
+| 5 | Mundur | ≈ 0,08 | 1,1 | Jatuh | |
+| 6 | Maju | ≈ 0,08 | 27,3 | Jatuh | Seimbang lalu jatuh |
+| 7 | Maju & mundur, condong 0,8° | ≈ 0,04 | 5,7 | Jatuh | Condong ke depan +7–10° lalu jatuh |
+| 8 | Mundur | ≈ 0 | 0,6 | Jatuh | |
+| 9 | Maju & mundur | 0,08 | 80,8 | Berhasil | Tetap berdiri selama diberi perintah, tapi hampir tidak berpindah |
+| 10 | Mundur | ≈ 0,01 | 26,8 | Jatuh | Seimbang lalu jatuh |
+| 11 | Maju condong 2,6° | robot berjalan (tidak diukur) | ± 10 | Jatuh | Uji lewat web WiFi dari HP, pengamatan langsung |
+| 12 | Maju  | robot berjalan (tidak diukur) | ± 5 | Jatuh | Pengamatan langsung |
+| 13 | Belok kiri  | berputar di tempat | – | Berhasil | Tetap seimbang selama berbelok |
+| 14 | Belok kanan  | berputar di tempat | – | Berhasil | Tetap seimbang selama berbelok |
 
 Rekap: 14 percobaan gerak, 3 berhasil dan 11 jatuh. Belok sudah bisa, maju/mundur **belum stabil**.
 
-![uji gerak](hasil_plotter/plot3_gerak.png)
-
-Grafik di atas adalah percobaan ke-9, dengan perintah maju dan mundur selama 80,8 s. Robot tetap seimbang, tetapi hanya berpindah maksimal 0,08 m dengan kecepatan maksimal 0,10 m/s.
+Pada percobaan ke-9 (perintah maju dan mundur selama 80,8 s), data encoder menunjukkan: robot tetap seimbang, tetapi hanya berpindah maksimal 0,08 m dengan kecepatan maksimal 0,10 m/s.
 
 **Penyebab maju/mundur belum stabil.** Robot bergerak dengan cara mencondongkan setpoint ke arah gerak.
 - **Condong kecil (0,3°):** PWM yang dihasilkan hanya 20–40, masih di bawah deadzone motor. Roda hampir tidak berputar.
@@ -378,33 +355,33 @@ Kriteria status:
 
 | Percobaan ke- | Setelan | Jarak tempuh (m) | Waktu tempuh (s) | Error RMS (°) | Status |
 |---|---|---|---|---|---|
-| 1 | Kp 23, trim 0° | -0,057 | 93,7 | 1,30 | ✅ Berhasil |
-| 2 | Kp 23, trim +1° | -0,039 | 0,3 | 10,63 | ❌ Jatuh |
-| 3 | Kp 23, trim +1° | +0,725 | 9,3 | 4,05 | ❌ Jatuh |
-| 4 | Kp 23, trim +1° | -0,086 | 5,3 | 1,76 | ❌ Jatuh |
-| 5 | Kp 23, trim 0° | -0,590 | 26,5 | 3,87 | ❌ Jatuh |
-| 6 | Kp 23, trim 0° | +0,041 | 24,5 | 1,56 | ❌ Jatuh |
-| 7 | Kp 23, trim 0° | +0,049 | 54,0 | 2,92 | ✅ Berhasil |
-| 8 | Kp 18, deadzone 32/30 | +0,092 | 6,9 | 3,55 | ❌ Jatuh |
-| 9 | Kp 18, deadzone 42/40 | +1,050 | 72,5 | 3,72 | ✅ Berhasil |
-| 10 | Kp 21, trim −1,8° | +0,082 | 9,3 | 3,90 | ❌ Jatuh |
-| 11 | Kp 21, trim −1,8° | -0,022 | 10,6 | 4,39 | ❌ Jatuh |
-| 12 | Kp 21, trim −1,8° | -0,008 | 18,2 | 3,73 | ❌ Jatuh |
-| 13 | Kp 21, trim −0,5° | +0,796 | 7,1 | 8,22 | ❌ Jatuh |
-| 14 | Kp 21, trim −1,0° | +0,225 | 6,0 | 5,55 | ❌ Jatuh |
-| 15 | Kp 21, trim −1,0° | +0,950 | 13,0 | 7,28 | ❌ Jatuh |
-| 16 | Kp 21, trim −1,0° | +0,259 | 4,0 | 5,01 | ❌ Jatuh |
-| 17 | Kp 21, trim −1,0°, Kv 2,2 | +0,055 | 3,7 | 5,80 | ❌ Jatuh |
-| 18 | Kp 21, trim −1,0°, Kv 2,2 | +0,572 | 11,5 | 4,13 | ❌ Jatuh |
-| 19 | Kp 21, trim −1,4°, Kv 2,2 | -0,020 | 41,2 | 3,42 | ✅ Berhasil |
-| 20 | Kp 21, trim −1,4°, Kv 2,2 | +3,343 | 44,6 | 5,18 | ✅ Berhasil |
-| 21 | **Setelan akhir** (trim +0,1°) | +0,006 | 53,9 | 2,34 | ✅ Berhasil |
-| 22 | **Setelan akhir** | +0,096 | 70,7 | 1,87 | ✅ Berhasil |
+| 1 | Kp 23, trim 0° | -0,057 | 93,7 | 1,30 | Berhasil |
+| 2 | Kp 23, trim +1° | -0,039 | 0,3 | 10,63 | Jatuh |
+| 3 | Kp 23, trim +1° | +0,725 | 9,3 | 4,05 |  Jatuh |
+| 4 | Kp 23, trim +1° | -0,086 | 5,3 | 1,76 | Jatuh |
+| 5 | Kp 23, trim 0° | -0,590 | 26,5 | 3,87 | Jatuh |
+| 6 | Kp 23, trim 0° | +0,041 | 24,5 | 1,56 | Jatuh |
+| 7 | Kp 23, trim 0° | +0,049 | 54,0 | 2,92 | Berhasil |
+| 8 | Kp 18, deadzone 32/30 | +0,092 | 6,9 | 3,55 | Jatuh |
+| 9 | Kp 18, deadzone 42/40 | +1,050 | 72,5 | 3,72 | Berhasil |
+| 10 | Kp 21, trim −1,8° | +0,082 | 9,3 | 3,90 | Jatuh |
+| 11 | Kp 21, trim −1,8° | -0,022 | 10,6 | 4,39 | Jatuh |
+| 12 | Kp 21, trim −1,8° | -0,008 | 18,2 | 3,73 | Jatuh |
+| 13 | Kp 21, trim −0,5° | +0,796 | 7,1 | 8,22 | Jatuh |
+| 14 | Kp 21, trim −1,0° | +0,225 | 6,0 | 5,55 | Jatuh |
+| 15 | Kp 21, trim −1,0° | +0,950 | 13,0 | 7,28 | Jatuh |
+| 16 | Kp 21, trim −1,0° | +0,259 | 4,0 | 5,01 | Jatuh |
+| 17 | Kp 21, trim −1,0°, Kv 2,2 | +0,055 | 3,7 | 5,80 | Jatuh |
+| 18 | Kp 21, trim −1,0°, Kv 2,2 | +0,572 | 11,5 | 4,13 | Jatuh |
+| 19 | Kp 21, trim −1,4°, Kv 2,2 | -0,020 | 41,2 | 3,42 | Berhasil |
+| 20 | Kp 21, trim −1,4°, Kv 2,2 | +3,343 | 44,6 | 5,18 | Berhasil |
+| 21 | **Setelan akhir** (trim +0,1°) | +0,006 | 53,9 | 2,34 | Berhasil |
+| 22 | **Setelan akhir** | +0,096 | 70,7 | 1,87 | Berhasil |
 
 Rekap: 22 percobaan, 7 berhasil dan 15 jatuh. Waktu terlama 93,7 s. Dua percobaan terakhir dengan setelan akhir **keduanya berhasil**, dengan error RMS terkecil di antara percobaan setelan Kp 21.
 
 Catatan tabel 3b:
-- Cara hitung sama dengan tabel otomatis di kode tes (`kode_tes/sbr_kelompok5_test`, perintah `hasil`). Percobaan di bawah 0,2 detik tidak dihitung.
+- Percobaan di bawah 0,2 detik tidak dihitung.
 - **Jarak tempuh:** posisi roda di akhir dikurangi posisi di awal (+ maju, − mundur). Robot hanya bergeser maju-mundur untuk menjaga keseimbangan; robot tidak diperintah berjalan.
 - **Waktu tempuh:** dihitung dari jam robot.
 
