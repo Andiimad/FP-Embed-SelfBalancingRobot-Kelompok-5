@@ -4,7 +4,9 @@
 ## 1. Judul & Identitas Kelompok
 
 **Proyek:** Self-Balancing Robot berbasis ESP32
+
 **Mata kuliah:** Praktikum Sistem Tertanam dan Mikroprosessor
+
 **Kelompok 5**
 
 | Nama | NRP |
