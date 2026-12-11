@@ -1,5 +1,6 @@
 # FP-Embed-SelfBalancingRobot-Kelompok-5
 
+
 ## 1. Judul & Identitas Kelompok
 
 **Proyek:** Self-Balancing Robot berbasis ESP32
@@ -11,21 +12,23 @@
 | Riggy Fahmi Abyan | 5024241045 |
 | Andi Abdul Malik Imaddudien | 5024241087 |
 
-
 ---
 
 ## 2. Latar Belakang & Tujuan
 
 ### Latar Belakang
 
-Robot dua roda merupakan penerapan sistem **inverted pendulum** (pendulum terbalik), yaitu sistem yang secara alami tidak stabil. Pusat massa robot berada di atas sumbu roda, sehingga kemiringan sekecil apa pun akan membesar karena gravitasi, dan robot jatuh jika tidak dikoreksi.
+Robot penyeimbang dua roda (*self-balancing robot*) bekerja seperti saat kita menyeimbangkan sapu terbalik di telapak tangan. Gagang sapu cenderung jatuh, jadi tangan harus terus bergeser ke arah sapu miring supaya sapu tetap tegak. Dalam ilmu kendali, sistem seperti ini disebut **inverted pendulum** (pendulum terbalik), yaitu benda yang titik beratnya berada di atas titik tumpunya.
 
-Untuk tetap tegak, robot harus terus mengukur sudut kemiringannya dan menggerakkan roda ke arah jatuhnya badan, agar sumbu roda kembali berada di bawah pusat massa. Pada robot ini:
-- sensor **MPU6050** membaca percepatan dan kecepatan sudut,
-- **ESP32** mengolahnya menjadi sinyal kendali 200 kali per detik,
-- driver **L298N** menggerakkan dua motor **JGA25-370** yang dilengkapi encoder.
+Sistem seperti ini **tidak stabil secara alami**. Titik berat (pusat massa) robot ada di atas poros roda, jadi kalau robot miring sedikit saja, gravitasi akan menarik badannya makin miring sampai jatuh. Robot tidak bisa diam begitu saja; ia harus terus-menerus mengoreksi posisinya.
 
-Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk berjalan, robot harus sedikit condong ke depan, tetapi kemiringan dan kecepatannya harus tetap terkendali agar tidak jatuh.
+Cara robot tetap tegak: robot terus mengukur seberapa miring badannya, lalu memutar roda ke arah badan yang mau jatuh. Dengan begitu, roda "mengejar" badan dan kembali berada tepat di bawah titik beratnya. Komponen yang menjalankan tugas ini:
+- **MPU6050** adalah sensor gerak (IMU, *Inertial Measurement Unit*). Sensor ini berisi **accelerometer** yang mengukur percepatan, termasuk arah gravitasi, dan **gyroscope** yang mengukur seberapa cepat badan robot berputar. Dari keduanya dihitung sudut kemiringan robot.
+- **ESP32** adalah mikrokontroler, otak robot. ESP32 membaca sensor, menghitung koreksi yang diperlukan, lalu memberi perintah ke motor **200 kali per detik**.
+- **L298N** adalah driver motor, yaitu penguat yang mengubah sinyal kecil dari ESP32 menjadi arus besar untuk memutar motor.
+- **JGA25-370** adalah motor DC bergigi (*gearbox*) yang dilengkapi **encoder**, sensor yang menghitung putaran roda. Dari encoder, robot tahu seberapa cepat dan seberapa jauh rodanya sudah berputar.
+
+Tantangan utamanya adalah tetap seimbang **sambil berjalan**. Supaya bisa maju, robot harus sengaja sedikit condong ke depan agar roda terdorong maju. Kalau condongnya terlalu besar atau rodanya terlalu cepat, robot kehilangan keseimbangan dan jatuh. Jadi kemiringan dan kecepatan harus dijaga tetap terkendali.
 
 ### Tujuan
 
@@ -37,7 +40,7 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 |---|---|---|
 | Berdiri seimbang di tempat ≥ 30 detik | ≥ 60 detik pada uji web (masih berdiri saat log diunduh); 70,7 detik pada log Bluetooth | Tercapai |
 | Belok kiri/kanan dari HP tanpa jatuh | Berputar di tempat dan tetap seimbang | Tercapai |
-| Berjalan maju tanpa jatuh (jarak & kecepatan) | Berjalan maju ±5–10 detik lalu jatuh (jarak tidak terukur); saat tetap seimbang, perpindahan maksimal 0,08 m dan kecepatan maksimal 0,10 m/s | Belum tercapai |
+| Berjalan maju/mundur tanpa jatuh (jarak & kecepatan) | Robot sudah bisa berjalan maju dan mundur sambil tetap seimbang (pengamatan langsung pada uji akhir), tetapi masih kurang stabil. Jarak dan kecepatan belum terukur di log | Tercapai, kurang stabil |
 
 ---
 
@@ -123,33 +126,50 @@ Skema pembagian daya ada pada wiring diagram di atas. Jalur daya motor dan jalur
 
 Kode utama: [`src/sbr_kelompok5_main.ino`](src/sbr_kelompok5_main.ino).
 
-- Loop kontrol berjalan **200 Hz**. Waktunya diatur timer `esp_timer` dan jalan di core 1.
-- WiFi/web server berjalan di core 0, supaya komunikasi tidak mengganggu kontrol.
+Secara garis besar, program robot mengulang tiga langkah terus-menerus: **baca sensor → hitung koreksi → gerakkan motor**. Satu putaran langkah ini disebut *loop kontrol*.
+- Loop kontrol berjalan **200 Hz**, artinya diulang 200 kali per detik (setiap 5 milidetik). Supaya waktunya selalu tepat, loop dipicu oleh *timer* (`esp_timer`), yaitu "alarm" di dalam ESP32 yang berbunyi setiap 5 ms.
+- ESP32 punya dua *core* (inti prosesor), sehingga bisa mengerjakan dua hal sekaligus. Loop kontrol dijalankan di **core 1**, sedangkan WiFi dan halaman web di **core 0**. Dengan begitu, sibuknya komunikasi WiFi tidak membuat kontrol keseimbangan terlambat.
 
 ### 5.1 Data Akuisisi & Filtering: Complementary Filter
 
-**Akuisisi.** MPU6050 dibaca langsung lewat register I2C, tanpa library.
-- Setelan sensor: ±2 g, ±500 °/s, filter bawaan (DLPF) 42 Hz.
-- Sudut accelerometer: `accAngle = atan2(ay, az)`, pada sumbu X yang sejajar poros roda.
-- Laju gyro: `gyroRate = gx / 65,5` (°/s).
+*Akuisisi data* artinya proses mengambil data dari sensor. *Filtering* artinya menyaring data itu supaya gangguan (*noise*) berkurang.
 
-**Kalibrasi bias gyro.** Setiap robot dinyalakan, kode mengambil rata-rata 400 bacaan gyro saat robot diam (terukur 0,69 °/s). Nilai ini dikurangkan dari setiap bacaan berikutnya.
+**Akuisisi.** MPU6050 dibaca langsung lewat jalur komunikasi **I2C** (dua kabel: data SDA dan clock SCL) dengan mengakses *register* sensor, yaitu alamat-alamat memori di dalam sensor tempat nilai pengukuran disimpan. Cara ini tidak memakai library, sehingga lebih ringan dan cepat.
+- **Setelan sensor:**
+  - Accelerometer mengukur sampai ±2 g (g = percepatan gravitasi).
+  - Gyroscope mengukur sampai ±500 °/s (derajat per detik).
+  - Filter bawaan sensor (DLPF, *Digital Low-Pass Filter*) diatur 42 Hz. Filter ini membuang getaran yang lebih cepat dari 42 kali per detik, misalnya getaran motor.
+- **Sudut dari accelerometer:** `accAngle = atan2(ay, az)`. Saat robot miring, arah gravitasi yang dirasakan sensor ikut bergeser. Fungsi `atan2` mengubah perbandingan percepatan sumbu Y (`ay`) dan sumbu Z (`az`) menjadi sudut kemiringan, pada sumbu X yang sejajar poros roda.
+- **Kecepatan putar dari gyroscope:** `gyroRate = gx / 65,5`. Sensor memberi angka mentah, dan pada rentang ±500 °/s setiap 65,5 angka mentah sama dengan 1 °/s.
 
-**Complementary filter.** Rumusnya:
+**Kalibrasi bias gyro.** Gyroscope yang diam pun biasanya tidak membaca nol persis; ada sedikit nilai sisa yang disebut **bias** atau *offset*. Karena itu, setiap kali robot dinyalakan, program mengambil 400 bacaan gyro saat robot diam lalu merata-ratakannya. Biasnya terukur 0,69 °/s. Nilai ini kemudian dikurangkan dari setiap bacaan berikutnya, sehingga gyro membaca nol saat robot diam.
+
+**Complementary filter.** Masing-masing sensor punya kelemahan, jadi keduanya digabung:
+- **Gyroscope** halus dan cepat merespons. Tetapi untuk mendapat sudut, kecepatan putarnya harus dijumlahkan terus-menerus (*integrasi*), dan kesalahan kecil ikut terjumlah. Akibatnya sudutnya pelan-pelan melenceng (**drift**). Hasil uji: melenceng 30,8° dalam 70 detik.
+- **Accelerometer** tidak melenceng dalam jangka panjang, karena selalu mengacu ke arah gravitasi. Tetapi bacaannya sangat **berisik** (*noise*, naik-turun acak) karena ikut merasakan getaran motor dan guncangan badan. Hasil uji: noise 7,1°.
+
+Complementary filter menggabungkan keduanya dengan rumus:
 
 ```
 angle = α · (angle + gyroRate · dt) + (1 − α) · accAngle        α = 0,981, dt = 5 ms
 ```
 
-- **Gyro** (bobot 98 %) memberi sudut yang halus dan cepat, tetapi melenceng (drift) bila dipakai sendiri. Hasil uji: 30,8° dalam 70 detik.
-- **Accelerometer** (bobot 2 %) tidak drift, tetapi sangat berisik karena getaran motor. Hasil uji: noise 7,1°.
-- **Gabungannya** halus dan tidak melenceng. Lihat hasil di bagian 6.1.
+Artinya, sudut baru dihitung dari **98,1 %** sudut lama yang diperbarui dengan gyro (`angle + gyroRate · dt`, yaitu sudut sebelumnya ditambah perubahan selama 5 ms), ditambah **1,9 %** sudut dari accelerometer. Gyro memberi hasil yang halus dari waktu ke waktu, sedangkan sedikit koreksi dari accelerometer terus "menarik" sudut kembali ke nilai yang benar supaya tidak melenceng. Hasilnya sudut yang **halus sekaligus tidak melenceng** (lihat bagian 6.1).
 
-Pengaman tambahan:
-- Kontrol baru aktif bila sudut dalam ±3° dari titik seimbang **dan** gyro < 40 °/s, jadi robot tidak mulai saat masih terayun.
-- Motor mati bila kemiringan > 17° (robot jatuh).
+**Pengaman tambahan:**
+- Kontrol baru menyala kalau robot sudah hampir tegak, yaitu sudutnya dalam ±3° dari titik seimbang **dan** badannya tidak sedang berayun (gyro < 40 °/s). Jadi robot tidak langsung menyentak saat masih dipegang atau terayun.
+- Motor otomatis mati kalau kemiringan lebih dari 17°, karena pada sudut itu robot dianggap sudah jatuh. Ini mencegah roda berputar liar.
 
 ### 5.2 Sistem Kontrol: PID bertingkat (cascade)
+
+**Apa itu PID?** PID (*Proportional–Integral–Derivative*) adalah cara menghitung koreksi berdasarkan **error**, yaitu selisih antara keadaan sekarang dan keadaan yang diinginkan. Di robot ini, error adalah selisih sudut robot sekarang dengan sudut tegak yang diinginkan. Koreksinya terdiri dari tiga bagian:
+- **P (Proporsional, Kp):** makin besar miringnya, makin kuat roda didorong. Ini bagian utama yang menegakkan robot.
+- **I (Integral, Ki):** menjumlahkan error dari waktu ke waktu. Kalau robot terus sedikit miring ke satu arah, bagian ini pelan-pelan menambah dorongan sampai miringnya hilang.
+- **D (Derivatif, Kd):** melihat seberapa cepat robot sedang jatuh. Bagian ini berfungsi seperti rem/peredam, supaya robot tidak bablas dan berayun bolak-balik.
+
+Kp, Ki dan Kd adalah angka pengali (*gain*) yang menentukan seberapa besar pengaruh tiap bagian. Mencari nilai yang pas disebut **tuning**.
+
+**Apa itu cascade (bertingkat)?** Robot memakai dua pengendali yang bersusun. Pengendali **luar** menentukan robot harus condong berapa derajat (berdasarkan kecepatan roda). Pengendali **dalam** kemudian menggerakkan roda supaya robot benar-benar berada di sudut itu.
 
 ```
            ┌──────── Loop luar 50 Hz (encoder) ────────┐     ┌──────── Loop dalam 200 Hz (sudut) ────────┐
@@ -158,22 +178,30 @@ v_target → │ condong = −Kv·(v − v_target) − Kpos·Δposisi│ →   �
                                                                └────────────────────────────────────────────┘
 ```
 
-**Loop dalam (PID sudut, 200 Hz).**
-- Error: `e = sudut − setpoint`.
-- Output: `PWM = Kp·e + Ki·∫e·dt + Kd·gyroRate`.
-- Suku D memakai laju gyro langsung, bukan turunan error, sehingga lebih halus dan tidak melonjak saat setpoint berubah.
-- Integral dibatasi ±80 PWM (anti-windup).
-- Setpoint berubah paling cepat 25 °/s.
+Keterangan istilah di diagram:
+- **v_target:** kecepatan roda yang diinginkan (0 saat diam, positif saat diperintah maju).
+- **v:** kecepatan roda sebenarnya, dibaca dari encoder.
+- **Δposisi:** seberapa jauh robot sudah bergeser dari posisi awal.
+- **setpoint:** sudut yang ingin dicapai robot.
+- **trim:** sudut seimbang alami robot. Karena beban robot tidak simetris, posisi seimbangnya tidak tepat di 0°.
+- **PWM** (*Pulse Width Modulation*): cara mengatur kecepatan motor dengan menyalakan-mematikan tegangan sangat cepat. Nilainya 0–255; makin besar, makin kencang motor berputar.
 
-**Kompensasi deadzone.** Motor baru berputar di atas PWM ±40–50 (lihat 6.2). Output PID 1–255 digeser menjadi `dz…255` (dz = 42 kiri, 40 kanan), sehingga koreksi kecil langsung memutar roda.
+**Loop dalam (PID sudut, 200 Hz).** Loop ini menjaga robot tetap di sudut setpoint:
+- Error dihitung `e = sudut − setpoint`.
+- Dorongan motor dihitung `PWM = Kp·e + Ki·∫e·dt + Kd·gyroRate`. `∫e·dt` artinya error yang dijumlahkan dari waktu ke waktu (bagian I).
+- Bagian D memakai kecepatan putar dari gyro secara langsung, bukan dari perubahan error. Hasilnya lebih halus, dan motor tidak tersentak saat setpoint diubah.
+- Bagian I dibatasi maksimal ±80 PWM. Pembatasan ini disebut **anti-windup**: tanpa batas, jumlah error bisa menumpuk terlalu besar (misalnya saat robot dipegang) dan membuat robot menyentak saat dilepas.
+- Setpoint diubah pelan-pelan, paling cepat 25° per detik, supaya perubahan perintah tidak mengagetkan robot.
 
-**Loop luar (encoder, 50 Hz).** Loop ini mengatur sudut condong (maksimal ±5°):
-- **Kv:** kalau roda terlalu cepat, robot dibuat condong ke belakang untuk mengerem.
-- **Kpos:** saat diam, robot ditarik kembali ke posisi awal, jadi robot tidak berjalan sendiri.
-- **Maju/mundur:** kecepatan target `vfwd` ditambah condong awal `ftilt`.
-- **Belok:** selisih PWM kiri-kanan.
+**Kompensasi deadzone.** Motor bergigi punya gesekan, sehingga motor baru mau berputar kalau PWM-nya di atas sekitar ±40–50 (lihat 6.2). Rentang PWM kecil yang tidak memutar motor disebut **deadzone** (zona mati). Akibatnya, koreksi kecil dari PID tidak berpengaruh apa-apa. Untuk mengatasinya, output PID 1–255 digeser menjadi `dz…255`, dengan dz = 42 untuk roda kiri dan 40 untuk roda kanan. Jadi koreksi sekecil apa pun langsung memutar roda.
 
-**Proses tuning.** Parameter diubah langsung (tanpa upload ulang) lewat perintah Bluetooth atau halaman web, lalu disimpan di memori flash. Setiap percobaan direkam di log 50 Hz dan dianalisis. Ringkasan tahapan dari total 476 percobaan:
+**Loop luar (encoder, 50 Hz).** Loop ini berjalan 50 kali per detik dan mengatur sudut condong robot (paling besar ±5°):
+- **Kv (gain kecepatan):** kalau roda berputar lebih cepat dari yang diinginkan, robot dibuat condong ke belakang supaya melambat, seperti mengerem.
+- **Kpos (kunci posisi):** saat diam, robot ditarik kembali ke posisi awalnya, sehingga robot tidak pelan-pelan berjalan sendiri.
+- **Maju/mundur:** kecepatan target `vfwd` diberikan, ditambah sudut condong awal `ftilt` agar robot langsung mulai bergerak.
+- **Belok:** roda kiri dan kanan diberi PWM yang berbeda, sehingga robot berputar.
+
+**Proses tuning.** Parameter bisa diubah langsung tanpa upload ulang program, lewat halaman web (dan perintah Bluetooth pada versi awal), lalu disimpan di memori flash ESP32 sehingga tidak hilang saat robot dimatikan. Setiap percobaan direkam di log (50 data per detik) lalu dianalisis. Ringkasan tahapan dari total 476 percobaan:
 
 | Tahap | Setelan / perubahan | Percobaan | Terlama (s) | Hasil |
 |---|---|---|---|---|
@@ -188,7 +216,7 @@ v_target → │ condong = −Kv·(v − v_target) − Kpos·Δposisi│ →   �
 | 9 | Uji web: Kp 21–29, trim −0,9…+0,6° | 9 | **≥ 60,2** | **Stabil**: 4 dari 9 rekaman berdiri ≥ 37 s; dengan Kp 29, Ki 0,6, Kd 0,6 tidak pernah jatuh |
 | 10 | **Setelan akhir**: Kp 53, Ki 32, Kd 0,5, trim −0,7° | – | – | Disetel setelah rekaman log terakhir (belum ada log) |
 
-**Parameter akhir:**
+**Parameter akhir** (nilai yang dipakai robot saat ini):
 
 | Parameter | Nilai | Parameter | Nilai |
 |---|---|---|---|
@@ -199,15 +227,15 @@ v_target → │ condong = −Kv·(v − v_target) − Kpos·Δposisi│ →   �
 | Batas jatuh | ±17° | Kekuatan belok | 38 PWM |
 | Condong maju/mundur | 2,6° | Dorongan roda (`dff`) | 0 (mati) |
 
-**Setpoint sudut keseimbangan.** Trim awalnya diukur +0,1° dengan fitur "Ukur trim": robot ditahan tegak di titik seimbangnya, lalu rata-rata sudutnya disimpan. Setelah itu trim disetel ulang saat uji coba lewat web: mula-mula **+0,6°** (robot berdiri ≥ 57 s), lalu digeser sedikit demi sedikit sambil robot berdiri sampai **−0,7°**, nilai terakhir pada percobaan ke-9 (lihat 6.3c).
+**Setpoint sudut keseimbangan (trim).** Karena letak baterai dan komponen tidak simetris, robot tidak seimbang tepat di 0°. Sudut seimbangnya mula-mula diukur **+0,1°** dengan fitur "Ukur trim": robot ditahan tegak di titik seimbangnya selama beberapa detik, lalu rata-rata sudutnya disimpan. Setelah itu trim disetel ulang lewat halaman web: mula-mula **+0,6°** (robot berdiri ≥ 57 s), lalu digeser sedikit demi sedikit sambil robot berdiri sampai **−0,7°**, nilai terakhir pada percobaan ke-9 (lihat 6.3c).
 
 ### 5.3 Kode program
 
 | File | Isi |
 |---|---|
-| [`src/sbr_kelompok5_main.ino`](src/sbr_kelompok5_main.ino) | Kode utama: balancing + kendali WiFi (web di `http://192.168.4.1`, WiFi `SBR-Kelompok5`) |
-| [`test/sbr_kalibrasi_imu.ino`](test/sbr_kalibrasi_imu.ino) | Uji modul IMU: cek koneksi, ukur offset & noise sensor |
-| [`test/sbr_uji_motor.ino`](test/sbr_uji_motor.ino) | Uji modul motor: arah putar, sapuan PWM (deadzone), PWM manual |
+| [`src/sbr_kelompok5_main.ino`](src/sbr_kelompok5_main.ino) | Kode utama: menjaga keseimbangan robot dan menerima perintah lewat WiFi (hubungkan HP ke WiFi `SBR-Kelompok5`, lalu buka `http://192.168.4.1`) |
+| [`test/sbr_kalibrasi_imu.ino`](test/sbr_kalibrasi_imu.ino) | Uji sensor IMU: memastikan sensor tersambung, mengukur offset (nilai sisa saat diam) dan noise (gangguan acak) |
+| [`test/sbr_uji_motor.ino`](test/sbr_uji_motor.ino) | Uji motor: mengecek arah putar roda, mencoba PWM dari kecil ke besar untuk mencari deadzone, dan menguji PWM manual |
 
 ---
 
@@ -340,12 +368,13 @@ Belum ada pengujian di lintasan khusus. Tabel ini memuat hasil uji keseimbangan 
 | 12 | Maju (web) | robot berjalan (tidak diukur) | ± 5 | Jatuh | Pengamatan langsung |
 | 13 | Belok kiri (web) | berputar di tempat | – | Berhasil | Tetap seimbang selama berbelok |
 | 14 | Belok kanan (web) | berputar di tempat | – | Berhasil | Tetap seimbang selama berbelok |
+| 15 | Maju, mundur, belok kiri & kanan (web, uji akhir) | tidak diukur | – | Berhasil | Pengamatan langsung: robot berjalan maju-mundur dan berbelok tanpa jatuh, tetapi masih goyang |
 
-Rekap: 14 percobaan gerak, 3 berhasil dan 11 jatuh. Belok sudah bisa, maju/mundur **belum stabil**.
+Rekap: 15 percobaan gerak, 4 berhasil dan 11 jatuh. Pada uji akhir robot sudah bisa maju, mundur dan belok tanpa jatuh, tetapi gerak maju/mundurnya **masih kurang stabil**. Percobaan 15 dicatat dari pengamatan langsung, karena jarak dan kecepatannya tidak terekam di log.
 
 Pada percobaan ke-9 (perintah maju dan mundur selama 80,8 s), data encoder menunjukkan: robot tetap seimbang, tetapi hanya berpindah maksimal 0,08 m dengan kecepatan maksimal 0,10 m/s.
 
-**Penyebab maju/mundur belum stabil.** Robot bergerak dengan cara mencondongkan setpoint ke arah gerak.
+**Penyebab maju/mundur kurang stabil.** Robot bergerak dengan cara mencondongkan setpoint ke arah gerak.
 - **Condong kecil (0,3°):** PWM yang dihasilkan hanya 20–40, masih di bawah deadzone motor. Roda hampir tidak berputar.
 - **Condong besar (0,8°–2,6°):** badan robot miring lebih dulu sebelum roda sempat mengejar, lalu jatuh dalam 5–10 detik.
 
@@ -424,30 +453,23 @@ Catatan tabel 3c:
    - Pusat massa yang lebih tinggi membuat pendulum terbalik jatuh lebih lambat, sehingga motor punya waktu lebih untuk mengoreksi.
    - Akibatnya, arah sensor dan parameter harus disesuaikan ulang (lihat no. 5–6 di tabel berikut).
 4. **Robot berat:** motor perlu dorongan lebih besar untuk menyeimbangkan beban, sehingga kalibrasi dan tuning memakan waktu cukup lama.
-5. **Perencanaan desain awal kurang matang:** desain berubah beberapa kali untuk penempatan komponen dan jalur kabel.
+
 
 ### Masalah teknis & solusi (dari log data)
 
 | No | Masalah teknis | Cara ditemukan | Solusi yang diterapkan |
 |---|---|---|---|
-| 1 | **Deadzone motor:** roda tidak berputar di bawah PWM ±40–50 | Uji sapuan PWM (bagian 6.2) | Kompensasi deadzone: PWM digeser menjadi 42–255 (kiri) dan 40–255 (kanan) |
-| 2 | **Getaran ±10 kali/detik** dengan baterai di atas | Output motor kecil berganti arah terus | Deadzone 52/50 → 42/40 agar koreksi kecil tidak menghentak; Kp 23 → 21 |
-| 3 | **Getaran mekanis mengganggu IMU** | Sudut accelerometer berisik ±7° saat motor bekerja | Complementary filter α 0,981 + filter bawaan MPU6050 42 Hz |
-| 4 | **Drift gyro** | Sudut "gyro saja" melenceng 30,8° dalam 70 s | Kalibrasi bias gyro tiap start + koreksi accelerometer di filter |
-| 5 | **Titik berat (CoG) berubah** setelah baterai dipindah ke deck atas, robot jatuh < 1 detik | Tes roda di lantai: roda mendorong berlawanan arah kemiringan | Tanda sudut sensor dibalik (`asign −1`), lalu tuning ulang |
-| 6 | **Penurunan/kenaikan tegangan baterai:** robot bergetar cepat (±150–230 °/s) setelah baterai dicas penuh | Data gyro berganti tanda tiap 20 ms | Kd diturunkan 0,9 → 0,4 (motor ±14 % lebih kencang saat baterai penuh) |
-| 7 | **Robot berjalan sendiri lalu jatuh** | Saat encoder OFF, posisi robot tidak dikendalikan | Loop luar encoder: kendali kecepatan (Kv) + kunci posisi (Kpos) |
-| 8 | **Encoder kiri terbalik, lalu putus-nyambung** | Uji arah motor: hitungan kiri negatif atau diam | Tanda encoder kiri dibalik, kabel disambung ulang, kode diberi pengaman encoder putus |
-| 9 | **Kontrol aktif saat robot masih terayun** | Kecepatan sudut saat aktif mencapai 118 °/s | Kontrol hanya aktif bila gyro < 40 °/s |
-| 10 | **Robot jatuh saat berjalan maju** setelah 5–10 detik | Uji web dari HP (condong 2,6°) | **Belum terselesaikan.** Sudah disiapkan dorongan PWM langsung (`dff`) dengan condong kecil, belum diuji |
+| 1 | **Titik berat (CoG) berubah** setelah baterai dipindah ke deck atas, robot jatuh < 1 detik | Tes roda di lantai: roda mendorong berlawanan arah kemiringan | Tanda sudut sensor dibalik (`asign −1`), lalu tuning ulang |
+| 2 | **Penurunan/kenaikan tegangan baterai:** robot bergetar cepat (±150–230 °/s) setelah baterai dicas penuh | Data gyro berganti tanda tiap 20 ms | Kd diturunkan 0,9 → 0,4 (motor ±14 % lebih kencang saat baterai penuh) |
+| 3 | **Robot berjalan sendiri lalu jatuh** | Saat encoder OFF, posisi robot tidak dikendalikan | Loop luar encoder: kendali kecepatan (Kv) + kunci posisi (Kpos) |
+| 4 | **Encoder kiri terbalik, lalu putus-nyambung** | Uji arah motor: hitungan kiri negatif atau diam | Tanda encoder kiri dibalik, kabel disambung ulang, kode diberi pengaman encoder putus |
+| 5 | **Robot jatuh saat berjalan maju** setelah 5–10 detik | Uji web dari HP (condong 2,6°) | **Sebagian terselesaikan.** Pada uji akhir robot sudah bisa maju dan mundur tanpa jatuh, tetapi masih kurang stabil |
 
 ### Evaluasi
 
 - **Keseimbangan sudah tercapai:** robot berdiri stabil 70,7 s (log Bluetooth, error RMS 1,87°), dan ≥ 37–60 s pada 4 dari 9 rekaman uji web. Dengan setelan Kp 29, Ki 0,6, Kd 0,6, robot tidak pernah jatuh di 4 rekaman. Hasil ini didapat dari kombinasi filter, PID, kompensasi deadzone dan loop encoder.
-- **Kelemahan utama ada pada gerak maju:**
-  - Dengan condong kecil, PWM masih di bawah deadzone, jadi roda tidak berputar.
-  - Dengan condong besar, badan miring lebih dulu sebelum roda mengejar, lalu robot jatuh.
-- **Perbaikan berikutnya:** uji fitur dorongan roda langsung (`dff`), turunkan berat robot, dan ukur ulang deadzone saat baterai penuh dan saat hampir habis.
+- **Kelemahan utama ada pada kestabilan gerak maju/mundur** (robot sudah bisa berjalan, tetapi masih goyang):
+  - Perlu tunning kembali saat robot pertama kali aktif karena titik seimbang robot tidak stabil
 
 ---
 
@@ -459,7 +481,7 @@ Catatan tabel 3c:
 2. **Motor:** motor, driver L298N dan encoder berfungsi. Arah putar sudah benar, dan deadzone ±40–50 PWM dikompensasi di kode.
 3. **Keseimbangan:** robot **sudah mampu berdiri seimbang dengan stabil**. Pada log Bluetooth robot berdiri **70,7 detik** (error RMS 1,87°, osilasi 1,85 Hz). Pada uji web, 4 dari 9 percobaan masih berdiri saat log diunduh (≥ 37–60 detik), dan dengan setelan Kp 29, Ki 0,6, Kd 0,6 robot tidak pernah jatuh (error RMS 0,80–1,31°). Setelan akhir: Kp 53, Ki 32, Kd 0,5, setpoint −0,7°.
 4. **Belok:** robot **sudah bisa belok kiri/kanan** dari HP lewat halaman web sambil tetap seimbang.
-5. **Gerak maju/mundur:** **belum stabil**. Robot berjalan maju sekitar 5–10 detik lalu jatuh. Jarak tempuh dan kecepatan maju tanpa jatuh belum memenuhi target.
+5. **Gerak maju/mundur dan belok:** **sudah berhasil, tetapi kurang stabil**. Pada uji akhir robot bisa berjalan maju, mundur, serta belok kiri dan kanan tanpa jatuh. Gerakannya masih goyang, dan jarak tempuh serta kecepatannya belum terukur.
 
 ### Video Demonstrasi
 
