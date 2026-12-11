@@ -18,7 +18,7 @@
 | ESP32 | Mikrokontroler utama | Dual-core hingga 240 MHz, SRAM 520 KB, Wi-Fi dan Bluetooth, logika 3,3 V |
 | Step Down LM2596 | Menurunkan tegangan catu | Input 4,5–40 V, output dapat diatur mulai 1,25 V, arus maks. 3 A |
 | MPU6050 | Sensor gerak dan kemiringan | Akselerometer 3 sumbu (±2 sampai ±16 g), giroskop 3 sumbu (±250 sampai ±2000°/s), antarmuka I2C |
-| Baterai 18650 
+| Baterai 18650 | Sumber daya | Li-ion 3.7 V 2500 maH
 
 ## Daftar Komponen
 
