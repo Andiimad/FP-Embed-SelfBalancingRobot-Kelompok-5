@@ -1,12 +1,8 @@
 # FP-Embed-SelfBalancingRobot-Kelompok-5
 
-
 ## 1. Judul & Identitas Kelompok
 
 **Proyek:** Self-Balancing Robot berbasis ESP32
-
-**Mata kuliah:** Praktikum Sistem Tertanam dan Mikroprosessor
-
 **Kelompok 5**
 
 | Nama | NRP |
@@ -39,13 +35,13 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 
 | Target performa | Hasil yang dicapai | Status |
 |---|---|---|
-| Berdiri seimbang di tempat ≥ 30 detik | ≥ 10 menit | Tercapai |
-| Belok kiri/kanan dari controller | Berputar di tempat dan tetap seimbang | Tercapai |
-| Berjalan maju tanpa jatuh (jarak & kecepatan) | Berjalan maju ±5–12 detik lalu jatuh, perpindahan maksimal 0,08 m dan kecepatan maksimal 0,10 m/s | Belum stabil |
+| Berdiri seimbang di tempat ≥ 30 detik | ≥ 60 detik pada uji web (masih berdiri saat log diunduh); 70,7 detik pada log Bluetooth | Tercapai |
+| Belok kiri/kanan dari HP tanpa jatuh | Berputar di tempat dan tetap seimbang | Tercapai |
+| Berjalan maju tanpa jatuh (jarak & kecepatan) | Berjalan maju ±5–10 detik lalu jatuh (jarak tidak terukur); saat tetap seimbang, perpindahan maksimal 0,08 m dan kecepatan maksimal 0,10 m/s | Belum tercapai |
 
 ---
 
-## 3. Spesifikasi Hardware & Total Biaya
+## 3. Spesifikasi Hardware & Bill of Materials (BOM)
 
 ### Spesifikasi komponen
 
@@ -60,7 +56,7 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 | Roda | Roda penggerak | Diameter 65 mm (1 putaran = 0,204 m) |
 | Casing / sasis | Rangka robot, 2 deck (baterai di deck atas) | Cetak 3D dengan filamen Elegoo |
 
-### Total Biaya
+### Bill of Materials (BOM)
 
 | No | Komponen | Jumlah | Harga |
 |:--:|:---------|:------:|------:|
@@ -112,7 +108,7 @@ Alur data:
 | MPU6050 | VCC / GND | 3V3 / GND | |
 | L298N | IN1 / IN2 | GPIO 25 / GPIO 26 | Motor kiri, PWM 10 kHz 8 bit |
 | L298N | IN3 / IN4 | GPIO 18 / GPIO 19 | Motor kanan, PWM 10 kHz 8 bit |
-| L298N | ENA / ENB | jumper ke 5V | Selalu aktif |
+| L298N | ENA / ENB | jumper ke 5V | Selalu aktif; kecepatan diatur lewat PWM di pin IN |
 | Encoder kiri | A / B | GPIO 32 / GPIO 33 | Interrupt CHANGE (quadrature ×4) |
 | Encoder kanan | A / B | GPIO 4 / GPIO 5 | Interrupt CHANGE (quadrature ×4) |
 | Encoder (kiri & kanan) | VCC / GND | 3V3 / GND | Diberi 3,3 V agar sinyal aman untuk ESP32 |
@@ -189,20 +185,21 @@ v_target → │ condong = −Kv·(v − v_target) − Kpos·Δposisi│ →   �
 | 6 | Arah sensor dibalik, deadzone 52→42 | 6 | 93,3 | Stabil kembali, masih bergetar |
 | 7 | Kp 21, deadzone 42/40, trim dicari | 11 | 44,3 | Condong ke satu arah |
 | 8 | Kp 21, Ki 0,3, Kd 0,4, trim diukur +0,1° | 2 | 70,7 | Stabil, getaran hilang |
-| 9 | Uji web: Kp 21–29, trim 0…+0,6° → **setelan akhir** | 6 | **≥ 60,2** | **Stabil**: 3 dari 6 rekaman berdiri ≥ 57 s |
+| 9 | Uji web: Kp 21–29, trim −0,9…+0,6° | 9 | **≥ 60,2** | **Stabil**: 4 dari 9 rekaman berdiri ≥ 37 s; dengan Kp 29, Ki 0,6, Kd 0,6 tidak pernah jatuh |
+| 10 | **Setelan akhir**: Kp 53, Ki 32, Kd 0,5, trim −0,7° | – | – | Disetel setelah rekaman log terakhir (belum ada log) |
 
 **Parameter akhir:**
 
 | Parameter | Nilai | Parameter | Nilai |
 |---|---|---|---|
-| Kp | 29 | Kv (gain kecepatan) | 2,2 |
-| Ki | 0,6 | Kpos (kunci posisi) | 0,25 |
-| Kd | 0,6 | Deadzone kiri / kanan | 42 / 40 PWM |
-| **Setpoint (trim)** | **+0,6°** | Alpha filter | 0,981 |
+| Kp | 53 | Kv (gain kecepatan) | 2,2 |
+| Ki | 32 | Kpos (kunci posisi) | 0,25 |
+| Kd | 0,5 | Deadzone kiri / kanan | 42 / 40 PWM |
+| **Setpoint (trim)** | **−0,7°** | Alpha filter | 0,981 |
 | Batas jatuh | ±17° | Kekuatan belok | 38 PWM |
 | Condong maju/mundur | 2,6° | Dorongan roda (`dff`) | 0 (mati) |
 
-**Setpoint sudut keseimbangan.** Trim awalnya diukur +0,1° dengan fitur "Ukur trim": robot ditahan tegak di titik seimbangnya, lalu rata-rata sudutnya disimpan. Setelah itu trim disetel ulang ke **+0,6°** saat uji coba lewat web, karena dengan nilai ini robot berdiri paling lama (≥ 57 s, lihat 6.3c).
+**Setpoint sudut keseimbangan.** Trim awalnya diukur +0,1° dengan fitur "Ukur trim": robot ditahan tegak di titik seimbangnya, lalu rata-rata sudutnya disimpan. Setelah itu trim disetel ulang saat uji coba lewat web: mula-mula **+0,6°** (robot berdiri ≥ 57 s), lalu digeser sedikit demi sedikit sambil robot berdiri sampai **−0,7°**, nilai terakhir pada percobaan ke-9 (lihat 6.3c).
 
 ### 5.3 Kode program
 
@@ -269,7 +266,7 @@ Data di bawah berasal dari pengujian yang sama yang dilakukan dengan kode utama 
 | Noise sudut hasil filter saat diam (62 s) | 0,026° | OK |
 | Drift sudut hasil filter saat diam (62 s) | 0,08° | tidak ada drift |
 | Noise accelerometer mentah saat diam | 0,23° (sumbu X), 0,12° (sumbu Y) | OK |
-| Offset titik seimbang (trim) | +0,10° (diukur saat robot ditahan tegak 5 s); setelan akhir memakai +0,6° | tersimpan |
+| Offset titik seimbang (trim) | +0,10° (diukur saat robot ditahan tegak 5 s); setelan akhir memakai −0,7° | tersimpan |
 | Sumbu kemiringan | Sumbu X (saat robot bersandar, accel X = −18,6°, sedangkan Y hanya −1,8°) | X dipakai |
 
 Tanpa koreksi, offset gyro 0,69 °/s akan membuat sudut melenceng sekitar 41° tiap menit.
@@ -405,11 +402,14 @@ Data diambil dari file log yang diunduh di halaman web robot (tab Data → Unduh
 | 4 | log (5) | trim 13,7° (salah input) | +0,020 | 1,7 | 4,67 | Jatuh |
 | 5 | log (5) | **Kp 21, Ki 0,3, Kd 0,1, trim +0,6°** | +0,325 | **≥ 57,1** | 2,56 | Berhasil (masih berdiri) |
 | 6 | log (6) | **Kp 29, Ki 0,6, Kd 0,6, trim +0,6°** | +0,016 | ≥ 7,0 | **1,31** | Masih berdiri saat log diunduh (rekaman terlalu pendek untuk dinilai) |
+| 7 | log (7) | Kp 29, Ki 0,6, Kd 0,6, trim +0,6° | -0,006 | 4,6 | 1,24 | Dimatikan, tidak jatuh |
+| 8 | log (7) | Kp 29, Ki 0,6, Kd 0,6, trim +0,6° | +0,000 | 4,4 | **0,80** | Dimatikan, tidak jatuh |
+| 9 | log (7) | **Kp 29, Ki 0,6, Kd 0,6**, trim diubah +0,6° → −0,9° → −0,7° saat berdiri | -0,145 | **≥ 37,5** | 1,30 | Berhasil (masih berdiri) |
 
-Rekap: 6 percobaan, **3 berhasil**, 2 jatuh, dan 1 belum dinilai. Ketiga percobaan yang berhasil masih berdiri saat log diunduh (≥ 57–60 detik). Kedua percobaan yang jatuh terjadi di awal (0,7 s) dan saat trim salah input (13,7°). Percobaan ke-6 (Ki 0,6, Kd 0,6) hanya terekam 7,0 s, tetapi memberi **error RMS terkecil (1,31°)** dan simpangan maksimal hanya 4,6°, jadi osilasinya paling kecil di antara semua rekaman.
+Rekap: 9 percobaan, **4 berhasil**, 2 jatuh, dan 3 berhenti tanpa jatuh (rekaman terlalu pendek untuk dinilai). Keempat percobaan yang berhasil masih berdiri saat log diunduh (≥ 37–60 detik). Kedua percobaan yang jatuh terjadi di awal (0,7 s) dan saat trim salah input (13,7°). Dengan setelan Kp 29, Ki 0,6, Kd 0,6 (percobaan 6–9), robot **tidak pernah jatuh** dan error RMS-nya paling kecil (0,80–1,31°), jadi osilasinya paling halus di antara semua rekaman. Pada percobaan ke-9 trim diubah sambil robot berdiri, dan robot tetap seimbang dengan simpangan maksimal 9,6°.
 
 Catatan tabel 3c:
-- Kolom Setelan diisi dari baris parameter yang terekam di log.
+- Kolom Setelan diisi dari baris parameter yang terekam di log. Setelan akhir (Kp 53, Ki 32, Kd 0,5, trim −0,7°, bagian 5.2) disetel setelah rekaman ini, sehingga belum ada log dengan nilai tersebut.
 - **Jarak tempuh:** posisi roda di akhir dikurangi posisi di awal (+ maju, − mundur).
 
 ---
@@ -419,7 +419,7 @@ Catatan tabel 3c:
 ### Kendala umum selama pembuatan
 
 1. **Komponen rusak:** beberapa komponen, seperti motor driver yang sudah ada, tidak berfungsi sehingga harus dibeli ulang.
-2. **Beban tidak seimbang depan-belakang:** titik seimbang sulit ditentukan. Solusinya, titik seimbang diukur langsung dengan fitur "Ukur trim" (+0,1°), lalu disetel ulang ke +0,6° saat uji akhir.
+2. **Beban tidak seimbang depan-belakang:** titik seimbang sulit ditentukan. Solusinya, titik seimbang diukur langsung dengan fitur "Ukur trim" (+0,1°), lalu disetel ulang lewat web sampai −0,7° saat uji akhir.
 3. **Posisi baterai:** baterai yang awalnya di bawah membuat robot lebih mudah jatuh, lalu dipindah ke deck atas.
    - Pusat massa yang lebih tinggi membuat pendulum terbalik jatuh lebih lambat, sehingga motor punya waktu lebih untuk mengoreksi.
    - Akibatnya, arah sensor dan parameter harus disesuaikan ulang (lihat no. 5–6 di tabel berikut).
@@ -443,7 +443,7 @@ Catatan tabel 3c:
 
 ### Evaluasi
 
-- **Keseimbangan sudah tercapai:** robot berdiri stabil 70,7 s (log Bluetooth, error RMS 1,87°), dan ≥ 57–60 s pada 3 dari 6 rekaman uji web. Hasil ini didapat dari kombinasi filter, PID, kompensasi deadzone dan loop encoder.
+- **Keseimbangan sudah tercapai:** robot berdiri stabil 70,7 s (log Bluetooth, error RMS 1,87°), dan ≥ 37–60 s pada 4 dari 9 rekaman uji web. Dengan setelan Kp 29, Ki 0,6, Kd 0,6, robot tidak pernah jatuh di 4 rekaman. Hasil ini didapat dari kombinasi filter, PID, kompensasi deadzone dan loop encoder.
 - **Kelemahan utama ada pada gerak maju:**
   - Dengan condong kecil, PWM masih di bawah deadzone, jadi roda tidak berputar.
   - Dengan condong besar, badan miring lebih dulu sebelum roda mengejar, lalu robot jatuh.
@@ -457,13 +457,13 @@ Catatan tabel 3c:
 
 1. **Sensor dan filter:** MPU6050 dengan complementary filter (α 0,981) berhasil meredam noise accelerometer (7,1°) dan drift gyro (30,8° per 70 s). Hasilnya sudut yang halus dan stabil.
 2. **Motor:** motor, driver L298N dan encoder berfungsi. Arah putar sudah benar, dan deadzone ±40–50 PWM dikompensasi di kode.
-3. **Keseimbangan:** robot **sudah mampu berdiri seimbang dengan stabil**. Pada log Bluetooth robot berdiri **70,7 detik** (error RMS 1,87°, osilasi 1,85 Hz). Pada uji web, 3 dari 6 percobaan masih berdiri saat log diunduh (≥ 57–60 detik). Setelan akhir: Kp 29, Ki 0,6, Kd 0,6, setpoint +0,6°.
+3. **Keseimbangan:** robot **sudah mampu berdiri seimbang dengan stabil**. Pada log Bluetooth robot berdiri **70,7 detik** (error RMS 1,87°, osilasi 1,85 Hz). Pada uji web, 4 dari 9 percobaan masih berdiri saat log diunduh (≥ 37–60 detik), dan dengan setelan Kp 29, Ki 0,6, Kd 0,6 robot tidak pernah jatuh (error RMS 0,80–1,31°). Setelan akhir: Kp 53, Ki 32, Kd 0,5, setpoint −0,7°.
 4. **Belok:** robot **sudah bisa belok kiri/kanan** dari HP lewat halaman web sambil tetap seimbang.
 5. **Gerak maju/mundur:** **belum stabil**. Robot berjalan maju sekitar 5–10 detik lalu jatuh. Jarak tempuh dan kecepatan maju tanpa jatuh belum memenuhi target.
 
 ### Video Demonstrasi
 
-[Video demonstrasi robot menjalankan self-balance dan bergerak maju](https://drive.google.com/file/d/1sNriYjVbY6Lpfl1Tc7ZLYGTvLQDaPGuf/view?usp=sharing)
+[Video demonstrasi robot menjalankan self-balance dan berbelok di tempat](https://drive.google.com/file/d/1eeiUMf0IrrnTn0tElsDtTz99BA4zhzY1/view?usp=sharing)
 
 ### Dokumentasi
 
