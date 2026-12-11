@@ -18,18 +18,34 @@
 | ESP32 | Mikrokontroler utama | Dual-core hingga 240 MHz, SRAM 520 KB, Wi-Fi dan Bluetooth, logika 3,3 V |
 | Step Down LM2596 | Menurunkan tegangan catu | Input 4,5–40 V, output dapat diatur mulai 1,25 V, arus maks. 3 A |
 | MPU6050 | Sensor gerak dan kemiringan | Akselerometer 3 sumbu (±2 sampai ±16 g), giroskop 3 sumbu (±250 sampai ±2000°/s), antarmuka I2C |
+| Baterai 18650 
 
 ## Daftar Komponen
 
-| No | Komponen                      |         Harga |
-|:--:|:------------------------------|--------------:|
-|  1 | Roda + Coupling (satu pasang) |      Rp90.000 |
-|  2 | Baterai                       |      Rp60.000 |
-|  3 | Motor Driver                  |      Rp10.000 |
-|  4 | PCB                           |      Rp17.500 |
-|  5 | Battery Holder                |       Rp9.000 |
-|  6 | Terminal 3 Pin                |       Rp6.200 |
-|  7 | Terminal 2 Pin                |       Rp5.000 |
-|  8 | Saklar                        |       Rp3.350 |
-|  9 | Sekrup                        |       Rp2.100 |
+| No | Komponen                      |         Harga | Jumlah  |
+|:--:|:------------------------------|--------------:|---------|
+|  1 | Roda + Coupling (satu pasang) |      Rp90.000 | 1 pasang |
+|  2 | Baterai 18650 2500            |      Rp60.000 | 3       |
+|  3 | Motor Driver  L298N           |      Rp10.000 | 1       |
+|  4 | PCB                           |      Rp17.500 | 1       | 
+|  5 | Battery Holder                |       Rp9.000 |    1      |
+|  6 | Terminal 3 Pin                |       Rp6.200 | 5       |
+|  7 | Terminal 2 Pin                |       Rp5.000 |4|
+|  8 | Saklar                        |       Rp3.350 | 1|
+|  9 | Sekrup                        |       Rp2.100 | 12|
 |    | **Total**                     | **Rp203.150** |
+
+## Latar Belakang
+
+Robot dua roda merupakan penerapan sistem **inverted pendulum** (pendulum terbalik), yaitu sistem yang secara alami tidak stabil. Pusat massa robot berada di atas sumbu roda, sehingga kemiringan sekecil apa pun akan membesar karena gravitasi dan robot jatuh jika tidak dikoreksi.
+
+Untuk tetap tegak, robot harus terus mengukur sudut kemiringannya dan menggerakkan roda ke arah jatuhnya badan agar sumbu roda kembali berada di bawah pusat massa. Pada robot ini, sensor **MPU6050** membaca percepatan dan kecepatan sudut, **ESP32** mengolahnya menjadi sinyal kendali, lalu driver **L298N** menggerakkan dua motor **JGA25-370**.
+
+Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk berjalan, robot harus sedikit condong ke depan, tetapi kemiringan dan kecepatannya harus tetap terkendali agar tidak jatuh.
+
+## Tujuan
+
+1. Merancang dan membuat robot dua roda yang mampu menyeimbangkan diri.
+2. Menerapkan sistem kendali berumpan balik untuk menjaga sudut kemiringan robot.
+3. Mencapai target performa berikut:
+
