@@ -50,7 +50,7 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 3. Mencapai target performa berikut:
 
 
-## Dokumentasi
+
 
 ## Dokumentasi
 
