@@ -9,9 +9,10 @@
 
 | Nama | NRP |
 |:-----|:----|
+| Athaya Khairani Adi | 5024241007 |
 | Riggy Fahmi Abyan | 5024241045 |
 | Andi Abdul Malik Imaddudien | 5024241087 |
-| Athaya Khairani Adi | 5024241007 |
+
 
 ---
 
