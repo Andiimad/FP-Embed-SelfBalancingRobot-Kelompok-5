@@ -44,7 +44,7 @@ Tantangan utamanya adalah tetap seimbang **sambil berjalan**. Supaya bisa maju, 
 
 ---
 
-## 3. Spesifikasi Hardware & Bill of Materials (BOM)
+## 3. Spesifikasi Hardware & Total Biaya
 
 ### Spesifikasi komponen
 
@@ -59,7 +59,7 @@ Tantangan utamanya adalah tetap seimbang **sambil berjalan**. Supaya bisa maju, 
 | Roda | Roda penggerak | Diameter 65 mm (1 putaran = 0,204 m) |
 | Casing / sasis | Rangka robot, 2 deck (baterai di deck atas) | Cetak 3D dengan filamen Elegoo |
 
-### Bill of Materials (BOM)
+### Total Biaya
 
 | No | Komponen | Jumlah | Harga |
 |:--:|:---------|:------:|------:|
