@@ -52,4 +52,5 @@ Tantangan utamanya adalah menjaga keseimbangan saat robot bergerak maju. Untuk b
 
 ## Dokumentasi
 
-![Self Balancing Robot](images/robot.jpg)
+![Self Balancing Robot](assets/Tampak Belakang Robot.jpeg)
+
